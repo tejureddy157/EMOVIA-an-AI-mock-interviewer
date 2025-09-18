@@ -12,10 +12,10 @@ export const HomePage = () => {
       <Container>
         <div className="my-8">
           <h2 className="text-3xl text-center md:text-left md:text-6xl">
-            <span className=" text-outline font-extrabold md:text-8xl">
-              AI Superpower
+            <span className="text-blue-900 font-extrabold md:text-8xl">
+              EMOVIA
             </span>
-            <span className="text-gray-500 font-extrabold">
+            <span className="text-black ">
               - A better way to
             </span>
             <br />
@@ -26,21 +26,6 @@ export const HomePage = () => {
             Boost your interview skills and increase your success rate with
             AI-driven insights. Discover a smarter way to prepare, practice, and
             stand out.
-          </p>
-        </div>
-
-        <div className="flex w-full items-center justify-evenly md:px-12 md:py-16 md:items-center md:justify-end gap-12">
-          <p className="text-3xl font-semibold text-gray-900 text-center">
-            250k+
-            <span className="block text-xl text-muted-foreground font-normal">
-              Offers Recieved
-            </span>
-          </p>
-          <p className="text-3xl font-semibold text-gray-900 text-center">
-            1.2M+
-            <span className="block text-xl text-muted-foreground font-normal">
-              Interview Aced
-            </span>
           </p>
         </div>
 

@@ -71,7 +71,7 @@ export const RecordAnswer = ({
     if (isRecording) {
       stopSpeechToText();
 
-      if (userAnswer?.length < 30) {
+      if (userAnswer?.length < 5) {
         toast.error("Error", {
           description: "Your answer should be more than 30 characters",
         });

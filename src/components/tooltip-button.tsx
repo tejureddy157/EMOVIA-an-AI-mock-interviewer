@@ -6,8 +6,9 @@ import {
 } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Loader } from "lucide-react";
+import React from "react";
 
-// assuming the button variants types are something like following
+// Button variant types (adjust if your button supports more)
 type ButtonVariant =
   | "ghost"
   | "link"
@@ -25,7 +26,7 @@ interface TooltipButtonProps {
   buttonVariant?: ButtonVariant;
   buttonClassName?: string;
   delay?: number;
-  disbaled?: boolean;
+  disabled?: boolean;
   loading?: boolean;
 }
 
@@ -36,18 +37,19 @@ export const TooltipButton = ({
   buttonVariant = "ghost",
   buttonClassName = "",
   delay = 0,
-  disbaled = false,
+  disabled = false,
   loading = false,
 }: TooltipButtonProps) => {
   return (
     <TooltipProvider delayDuration={delay}>
       <Tooltip>
         <TooltipTrigger
-          className={disbaled ? "cursor-not-allowed" : "cursor-pointer"}
+          asChild
+          className={disabled ? "cursor-not-allowed" : "cursor-pointer"}
         >
           <Button
-            size={"icon"}
-            disabled={disbaled}
+            size="icon"
+            disabled={disabled}
             variant={buttonVariant}
             className={buttonClassName}
             onClick={onClick}
@@ -59,6 +61,7 @@ export const TooltipButton = ({
             )}
           </Button>
         </TooltipTrigger>
+
         <TooltipContent>
           <p>{loading ? "Loading..." : content}</p>
         </TooltipContent>

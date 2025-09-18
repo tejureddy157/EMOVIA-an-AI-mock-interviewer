@@ -43,6 +43,15 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button"
+
+    // Development warning for incorrect usage
+    if (process.env.NODE_ENV !== "production" && asChild && (props as any).children?.type === "button") {
+      // eslint-disable-next-line no-console
+      console.warn(
+        "Warning: Do not use <Button asChild><button /></Button>. This will result in a <button> inside a <button>, which is invalid HTML. Use a different element as the child."
+      )
+    }
+
     return (
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}

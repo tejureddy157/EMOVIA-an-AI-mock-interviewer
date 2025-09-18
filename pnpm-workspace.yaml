@@ -1,0 +1,6 @@
+ignoredBuiltDependencies:
+  - esbuild
+  - protobufjs
+
+onlyBuiltDependencies:
+  - '@clerk/shared'

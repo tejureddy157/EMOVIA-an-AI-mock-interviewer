@@ -10,14 +10,17 @@ import { MockLoadPage } from "./routes/mock-load-page";
 import { MockInterviewPage } from "./routes/mock-interview-page";
 import { Feedback } from "./routes/feedback";
 
+// Fallback component for SSO callback route
+const SSOCallbackFallback = () => <div>SSO Callback</div>;
+
 export const App = () => {
   return (
     <Router>
       <Routes>
         {/* public routes */}
-
         <Route path="/sign-in" element={<SignInPage />} />
         <Route path="/sign-up" element={<SignUpPage />} />
+        <Route path="/sign-in/sso-callback" element={<SSOCallbackFallback />} />
 
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
