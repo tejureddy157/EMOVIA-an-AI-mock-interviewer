@@ -10,6 +10,12 @@ import { MockLoadPage } from "./routes/mock-load-page";
 import { MockInterviewPage } from "./routes/mock-interview-page";
 import { Feedback } from "./routes/feedback";
 
+// Pages
+import Contact from "./pages/Contact";
+import Services from "./pages/Services";
+import About from "./pages/About";
+import CareerGuidance from "./pages/CareerGuidance"; // ✅ Imported
+
 // Fallback component for SSO callback route
 const SSOCallbackFallback = () => <div>SSO Callback</div>;
 
@@ -24,6 +30,10 @@ export const App = () => {
 
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/services" element={<Services />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/career-guidance" element={<CareerGuidance />} /> {/* ✅ Career Guidance Route */}
         </Route>
 
         {/* protected routes */}
