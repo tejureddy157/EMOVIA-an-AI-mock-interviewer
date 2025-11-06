@@ -15,7 +15,7 @@ import useSpeechToText, { ResultType } from "react-hook-speech-to-text";
 import { TooltipButton } from "@/components/tooltip-button";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { chatSession } from "@/scripts/ai-studio";
+import { sendMessage } from "@/scripts/ai-studio";
 import { SaveModal } from "@/components/save-modal";
 import {
   addDoc,
@@ -73,7 +73,7 @@ export const RecordAnswer = ({
 
       if (userAnswer?.length < 5) {
         toast.error("Error", {
-          description: "Your answer should be more than 30 characters",
+          description: "Your answer should be more than 5 characters",
         });
 
         return;
@@ -284,14 +284,14 @@ export const RecordAnswer = ({
             )
           }
           onClick={() => setOpen(!open)}
-          disbaled={!aiResult}
+          disabled={!aiResult}
         />
       </div>
 
       <div className="w-full mt-4 p-4 border rounded-md bg-gray-50">
         <h2 className="text-lg font-semibold">Your Answer:</h2>
         <p className="text-sm mt-2 text-gray-700 whitespace-normal">
-          {userAnswer || "Start recording to see your ansewer here"}
+          {userAnswer || "Start recording to see your answer here"}
         </p>
 
         {interimResult && (

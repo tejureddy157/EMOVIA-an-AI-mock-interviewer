@@ -11,15 +11,13 @@ export const HomePage = () => {
     <div className="flex-col w-full pb-24">
       <Container>
         <div className="my-8">
-          <h2 className="text-3xl text-center md:text-left md:text-6xl">
-            <span className="text-blue-900 font-extrabold md:text-8xl">
+          <h2 className="text-2xl text-center md:text-left md:text-5xl">
+            <span className="text-blue-900 font-extrabold md:text-6xl">
               EMOVIA
             </span>
-            <span className="text-black ">
-              - A better way to
+            <span className="text-gray-600 font-semibold">
+              : An AI mock interviewer designed to sharpen your skills and guide your career path.
             </span>
-            <br />
-            improve your interview chances and skills
           </h2>
 
           <p className="mt-4 text-muted-foreground text-sm">
@@ -29,11 +27,11 @@ export const HomePage = () => {
           </p>
         </div>
 
-        {/* image sectiomn */}
+        {/* image section */}
 
         <div className="w-full mt-4 rounded-xl bg-gray-100 h-[420px] drop-shadow-md overflow-hidden relative">
           <img
-            src="/img/hero.jpg"
+            src="\img\image1.jpeg"
             alt=""
             className="w-full h-full object-cover"
           />
@@ -80,7 +78,7 @@ export const HomePage = () => {
         <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
           <div className="col-span-1 md:col-span-3">
             <img
-              src="/img/office.jpg"
+              src="/img/image2.jpeg"
               alt=""
               className="w-full max-h-96 rounded-md object-cover"
             />

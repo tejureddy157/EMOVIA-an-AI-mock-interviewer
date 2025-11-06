@@ -1,6 +1,8 @@
 ignoredBuiltDependencies:
   - esbuild
   - protobufjs
+  - tesseract.js
 
 onlyBuiltDependencies:
   - '@clerk/shared'
+  - '@firebase/util'

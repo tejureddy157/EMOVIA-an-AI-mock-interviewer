@@ -14,7 +14,8 @@ import { Feedback } from "./routes/feedback";
 import Contact from "./pages/Contact";
 import Services from "./pages/Services";
 import About from "./pages/About";
-import CareerGuidance from "./pages/CareerGuidance"; // ✅ Imported
+import CareerGuidance from "./pages/CareerGuidance";
+import ATSResumeBuilder from "./pages/ATSResumeBuilder"; // ✅ NEW
 
 // Fallback component for SSO callback route
 const SSOCallbackFallback = () => <div>SSO Callback</div>;
@@ -28,12 +29,18 @@ export const App = () => {
         <Route path="/sign-up" element={<SignUpPage />} />
         <Route path="/sign-in/sso-callback" element={<SSOCallbackFallback />} />
 
+        {/* public layout pages */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/services" element={<Services />} />
           <Route path="/about" element={<About />} />
-          <Route path="/career-guidance" element={<CareerGuidance />} /> {/* ✅ Career Guidance Route */}
+          <Route path="/career-guidance" element={<CareerGuidance />} />
+          {/* ✅ New public route */}
+          <Route
+            path="/services/ats-resume-builder"
+            element={<ATSResumeBuilder />}
+          />
         </Route>
 
         {/* protected routes */}
@@ -46,7 +53,6 @@ export const App = () => {
         >
           <Route path="/generate" element={<Generate />}>
             <Route index element={<Dashboard />} />
-            {/* create route */}
             <Route path=":interviewId" element={<CreateEditPage />} />
             <Route path="interview/:interviewId" element={<MockLoadPage />} />
             <Route

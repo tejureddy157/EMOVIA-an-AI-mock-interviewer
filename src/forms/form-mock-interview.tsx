@@ -1,4 +1,5 @@
-import { FormProvider, useForm } from "react-hook-form";
+// /src/forms/form-mock-interview.tsx
+import { FormProvider, useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
@@ -20,7 +21,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { chatSession } from "@/scripts/ai-studio";
+import { sendMessage } from "@/scripts/ai-studio";
 import {
   addDoc,
   collection,
@@ -31,7 +32,7 @@ import {
 import { db } from "@/config/firebase.config";
 import { toast } from "sonner";
 
-interface FormMockInterview {
+interface FormMockInterviewProps {
   initialData: Interview | null;
 }
 
@@ -41,6 +42,7 @@ const formSchema = z.object({
     .min(1, "Position is required")
     .max(100, "Position must be 100 characters or less"),
   description: z.string().min(10, "Description is required"),
+  // keep numeric for RHF; coerce handles accidental string
   experience: z.coerce
     .number()
     .min(0, "Experience cannot be empty or negative"),
@@ -49,10 +51,18 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
-export const FormMockInterview = ({ initialData }: FormMockInterview) => {
+type QAItem = { question: string; answer: string };
+
+export const FormMockInterview = ({ initialData }: FormMockInterviewProps) => {
   const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
-    defaultValues: initialData || {},
+    resolver: zodResolver(formSchema) as Resolver<FormData>,
+    defaultValues: initialData ?? {
+      position: "",
+      description: "",
+      experience: 0,
+      techStack: "",
+    },
+    mode: "onChange",
   });
 
   const { isValid, isSubmitting } = form.formState;
@@ -60,111 +70,124 @@ export const FormMockInterview = ({ initialData }: FormMockInterview) => {
   const navigate = useNavigate();
   const { userId } = useAuth();
 
-  const title = initialData
-    ? initialData.position
-    : "Create a new mock interview";
-
-  const breadCrumpPage = initialData ? initialData?.position : "Create";
+  const title = initialData ? initialData.position : "Create a new mock interview";
+  const breadCrumpPage = initialData ? initialData.position : "Create";
   const actions = initialData ? "Save Changes" : "Create";
   const toastMessage = initialData
     ? { title: "Updated..!", description: "Changes saved successfully..." }
     : { title: "Created..!", description: "New Mock Interview created..." };
 
-  const cleanJsonResponse = (responseText: string) => {
-    // Step 1: Trim any surrounding whitespace
-    let cleanText = responseText.trim();
+  const cleanJsonResponse = (responseText: string): QAItem[] => {
+    let cleanText = (responseText ?? "").trim();
 
-    // Step 2: Remove any occurrences of "json" or code block symbols (``` or `)
-    cleanText = cleanText.replace(/(json|```|`)/g, "");
+    // strip code fences/backticks if model adds them
+    cleanText = cleanText.replace(/```(?:json)?|```|`/g, "");
 
-    // Step 3: Extract a JSON array by capturing text between square brackets
-    const jsonArrayMatch = cleanText.match(/\[.*\]/s);
-    if (jsonArrayMatch) {
-      cleanText = jsonArrayMatch[0];
-    } else {
-      throw new Error("No JSON array found in response");
+    // find first JSON array
+    const jsonArrayMatch = cleanText.match(/\[[\s\S]*\]/);
+    if (!jsonArrayMatch) {
+      throw new Error("AI did not return a JSON array.");
     }
 
-    // Step 4: Parse the clean JSON text into an array of objects
-    try {
-      return JSON.parse(cleanText);
-    } catch (error) {
-      throw new Error("Invalid JSON format: " + (error as Error)?.message);
+    const parsed = JSON.parse(jsonArrayMatch[0]);
+
+    if (!Array.isArray(parsed)) {
+      throw new Error("Parsed AI output is not an array.");
     }
+
+    // light validation
+    const normalized: QAItem[] = parsed
+      .map((item: unknown) => {
+        if (typeof item !== "object" || item === null) return null;
+        const record = item as Record<string, unknown>;
+        const rawQuestion = record["question"];
+        const rawAnswer = record["answer"];
+        const question =
+          typeof rawQuestion === "string"
+            ? rawQuestion
+            : String(rawQuestion ?? "");
+        const answer =
+          typeof rawAnswer === "string" ? rawAnswer : String(rawAnswer ?? "");
+        return {
+          question: question.trim(),
+          answer: answer.trim(),
+        };
+      })
+      .filter((i): i is QAItem => !!i && !!i.question && !!i.answer);
+
+    if (normalized.length === 0) {
+      throw new Error("No valid Q&A items found in AI output.");
+    }
+
+    return normalized.slice(0, 5); // keep the first 5, per prompt
   };
 
-  const generateAiResult = async (data: FormData) => {
+  const generateAiResult = async (data: FormData): Promise<QAItem[]> => {
     const prompt = `
-            As an experienced prompt engineer, generate a JSON array containing 5 technical interview questions along with detailed answers based on the following job information. Each object in the array should have the fields "question" and "answer", formatted as follows:
+You are an experienced technical interviewer. Generate a JSON array with exactly 5 objects.
+Each object must have:
+- "question": a concise, role-relevant interview question
+- "answer": a detailed, correct answer
 
-            [
-              { "question": "<Question text>", "answer": "<Answer text>" },
-              ...
-            ]
+Base it on:
+- Job Position: ${data.position}
+- Job Description: ${data.description}
+- Years of Experience Required: ${data.experience}
+- Tech Stacks: ${data.techStack}
 
-            Job Information:
-            - Job Position: ${data?.position}
-            - Job Description: ${data?.description}
-            - Years of Experience Required: ${data?.experience}
-            - Tech Stacks: ${data?.techStack}
+Return ONLY a JSON array. No prose, no markdown, no backticks.
+Example shape:
+[
+  {"question":"...", "answer":"..."},
+  ...
+]
+    `.trim();
 
-            The questions should assess skills in ${data?.techStack} development and best practices, problem-solving, and experience handling complex requirements. Please format the output strictly as an array of JSON objects without any additional labels, code blocks, or explanations. Return only the JSON array with questions and answers.
-            `;
-
-    const aiResult = await chatSession.sendMessage(prompt);
-    const cleanedResponse = cleanJsonResponse(aiResult.response.text());
-
-    return cleanedResponse;
+    const aiText = await sendMessage(prompt);
+    return cleanJsonResponse(aiText);
   };
 
   const onSubmit = async (data: FormData) => {
     try {
       setIsLoading(true);
 
+      const aiResult = await generateAiResult(data);
+
       if (initialData) {
-        // update api
-        if (isValid) {
-          // create a new mock interview
-          const aiResult = await generateAiResult(data);
-
-          await updateDoc(doc(db, "interviews", initialData?.id), {
-            questions: aiResult,
-            ...data,
-            updatedAt: serverTimestamp(),
-          });
-
-          toast(toastMessage.title, { description: toastMessage.description });
-        }
+        if (!isValid) return;
+        await updateDoc(doc(db, "interviews", initialData.id), {
+          ...data,
+          questions: aiResult,
+          updatedAt: serverTimestamp(),
+        });
+        toast(toastMessage.title, { description: toastMessage.description });
       } else {
-        // create api
-
-        if (isValid) {
-          // create a new mock interview
-          const aiResult = await generateAiResult(data);
-
-          const interviewRef = await addDoc(collection(db, "interviews"), {
-            ...data,
-            userId,
-            questions: aiResult,
-            createdAt: serverTimestamp(),
-          });
-
-          const id = interviewRef.id;
-
-          await updateDoc(doc(db, "interviews", id), {
-            id,
-            updatedAt: serverTimestamp(),
-          });
-
-          toast(toastMessage.title, { description: toastMessage.description });
-        }
+        if (!isValid) return;
+        const interviewRef = await addDoc(collection(db, "interviews"), {
+          ...data,
+          userId: userId ?? null,
+          questions: aiResult,
+          createdAt: serverTimestamp(),
+        });
+        const id = interviewRef.id;
+        await updateDoc(doc(db, "interviews", id), {
+          id,
+          updatedAt: serverTimestamp(),
+        });
+        toast(toastMessage.title, { description: toastMessage.description });
       }
 
       navigate("/generate", { replace: true });
-    } catch (error) {
-      console.log(error);
+    } catch (error: unknown) {
+      console.error(error);
+      const message =
+        error instanceof Error
+          ? error.message
+          : typeof error === "string"
+          ? error
+          : "Something went wrong. Please try again later.";
       toast.error("Error..", {
-        description: `Something went wrong. Please try again later`,
+        description: message,
       });
     } finally {
       setIsLoading(false);
@@ -184,7 +207,6 @@ export const FormMockInterview = ({ initialData }: FormMockInterview) => {
 
   return (
     <div className="w-full flex-col space-y-4">
-      {/* Bread Crumb */}
       <CustomBreadCrumb
         breadCrumbPage={breadCrumpPage}
         breadCrumpItems={[{ label: "Mock Interviews", link: "/generate" }]}
@@ -194,7 +216,13 @@ export const FormMockInterview = ({ initialData }: FormMockInterview) => {
         <Headings title={title} isSubHeading />
 
         {initialData && (
-          <Button size={"icon"} variant={"ghost"}>
+          <Button
+            size={"icon"}
+            variant={"ghost"}
+            type="button"
+            onClick={() => toast("Coming soon", { description: "Delete action" })}
+            aria-label="Delete interview"
+          >
             <Trash2 className="text-red-500 min-w-4 min-h-4" />
           </Button>
         )}
@@ -202,18 +230,18 @@ export const FormMockInterview = ({ initialData }: FormMockInterview) => {
 
       <Separator className="my-4" />
 
-      <div className="my-6"></div>
+      <div className="my-6" />
 
       <FormProvider {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="w-full p-8 rounded-lg flex-col flex items-start justify-start gap-6 shadow-md "
+          className="w-full p-8 rounded-lg flex-col flex items-start justify-start gap-6 shadow-md"
         >
           <FormField
             control={form.control}
             name="position"
             render={({ field }) => (
-              <FormItem className="w-full space-y-4">
+              <FormItem className="w-full space-y-2">
                 <div className="w-full flex items-center justify-between">
                   <FormLabel>Job Role / Job Position</FormLabel>
                   <FormMessage className="text-sm" />
@@ -222,7 +250,7 @@ export const FormMockInterview = ({ initialData }: FormMockInterview) => {
                   <Input
                     className="h-12"
                     disabled={isLoading}
-                    placeholder="eg:- Full Stack Developer"
+                    placeholder="e.g. Full Stack Developer"
                     {...field}
                   />
                 </FormControl>
@@ -234,16 +262,16 @@ export const FormMockInterview = ({ initialData }: FormMockInterview) => {
             control={form.control}
             name="description"
             render={({ field }) => (
-              <FormItem className="w-full space-y-4">
+              <FormItem className="w-full space-y-2">
                 <div className="w-full flex items-center justify-between">
                   <FormLabel>Job Description</FormLabel>
                   <FormMessage className="text-sm" />
                 </div>
                 <FormControl>
                   <Textarea
-                    className="h-12"
+                    className="min-h-28"
                     disabled={isLoading}
-                    placeholder="eg:- describle your job role"
+                    placeholder="Briefly describe the responsibilities and focus areas…"
                     {...field}
                   />
                 </FormControl>
@@ -255,7 +283,7 @@ export const FormMockInterview = ({ initialData }: FormMockInterview) => {
             control={form.control}
             name="experience"
             render={({ field }) => (
-              <FormItem className="w-full space-y-4">
+              <FormItem className="w-full space-y-2">
                 <div className="w-full flex items-center justify-between">
                   <FormLabel>Years of Experience</FormLabel>
                   <FormMessage className="text-sm" />
@@ -265,8 +293,23 @@ export const FormMockInterview = ({ initialData }: FormMockInterview) => {
                     type="number"
                     className="h-12"
                     disabled={isLoading}
-                    placeholder="eg:- 5 Years"
-                    {...field}
+                    placeholder="e.g. 5"
+                    value={
+                      Number.isFinite(field.value as unknown as number)
+                        ? (field.value as number)
+                        : 0
+                    }
+                    onChange={(e) =>
+                      field.onChange(
+                        e.currentTarget.value === ""
+                          ? 0
+                          : e.currentTarget.valueAsNumber
+                      )
+                    }
+                    onBlur={field.onBlur}
+                    name={field.name}
+                    ref={field.ref}
+                    min={0}
                   />
                 </FormControl>
               </FormItem>
@@ -277,16 +320,16 @@ export const FormMockInterview = ({ initialData }: FormMockInterview) => {
             control={form.control}
             name="techStack"
             render={({ field }) => (
-              <FormItem className="w-full space-y-4">
+              <FormItem className="w-full space-y-2">
                 <div className="w-full flex items-center justify-between">
                   <FormLabel>Tech Stacks</FormLabel>
                   <FormMessage className="text-sm" />
                 </div>
                 <FormControl>
                   <Textarea
-                    className="h-12"
+                    className="min-h-20"
                     disabled={isLoading}
-                    placeholder="eg:- React, Typescript..."
+                    placeholder="e.g. React, TypeScript, Node.js, PostgreSQL…"
                     {...field}
                   />
                 </FormControl>
@@ -294,12 +337,20 @@ export const FormMockInterview = ({ initialData }: FormMockInterview) => {
             )}
           />
 
-          <div className="w-full flex items-center justify-end gap-6">
+          <div className="w-full flex items-center justify-end gap-4">
             <Button
               type="reset"
               size={"sm"}
               variant={"outline"}
               disabled={isSubmitting || isLoading}
+              onClick={() =>
+                form.reset({
+                  position: "",
+                  description: "",
+                  experience: 0,
+                  techStack: "",
+                })
+              }
             >
               Reset
             </Button>

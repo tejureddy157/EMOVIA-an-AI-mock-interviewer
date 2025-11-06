@@ -1,5 +1,8 @@
 {
   "projects": {
-    "default": "yt-ai-mock-interview-d212c"
-  }
+    "default": "ai-mock-interview-yt-rea-7c919",
+    "ai-mock-interview": "ai-mock-interview-yt-rea-7c919"
+  },
+  "targets": {},
+  "etags": {}
 }

@@ -44,19 +44,18 @@ const FooterLink: React.FC<FooterLinkProps> = ({ to, children }) => {
 
 export const Footer = () => {
   return (
-    <div className="w-full bg-black text-gray-300 hover:text-gray-100 py-8">
+    <div className="w-full bg-white text-blue-800 py-8">
       <Container>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* First Column: Links */}
           <div>
-            <h3 className="font-bold text-lg mb-4">Quick Links</h3>
-            <ul className="space-y-2">
-              {MainRoutes.map((route) => (
-                <FooterLink key={route.href} to={route.href}>
-                  {route.label}
-                </FooterLink>
-              ))}
-            </ul>
+            <h3 className="font-bold text-blue-800 mb-4">Quick Links</h3>
+            <ul>
+              <li><Link to="/">Home</Link></li>
+              <li><Link to="/about">About Us</Link></li>
+              <li><Link to="/contact">Contact Us</Link></li>
+              <li><Link to="/services">Services</Link></li>
+              </ul>
           </div>
 
           {/* Second Column: About Us */}
@@ -71,24 +70,20 @@ export const Footer = () => {
 
           {/* Third Column: Services */}
           <div>
-            <h3 className="font-bold text-lg mb-4">Services</h3>
+            <h3 className="font-bold text-blue-800 mb-4">Services</h3>
             <ul>
-              <FooterLink to="/services/interview-prep">
                 Interview Preparation
-              </FooterLink>
-              <FooterLink to="/services/career-coaching">
+                <br/>
                 Career Coaching
-              </FooterLink>
-              <FooterLink to="/services/resume-building">
+                <br/>
                 Resume Building
-              </FooterLink>
             </ul>
           </div>
 
           {/* Fourth Column: Address and Social Media */}
           <div>
             <h3 className="font-bold text-lg mb-4">Contact Us</h3>
-            <p className="mb-4">global academy of technology, Rajarajeshwari nagar, Bangalore</p>
+            <p className="mb-4">GLOBAL ACADEMY OF TECHNOLOGY, Rajarajeshwari nagar, Bangalore</p>
             <div className="flex gap-4">
               
               <SocialLink

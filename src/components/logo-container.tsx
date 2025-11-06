@@ -4,9 +4,9 @@ export const LogoContainer = () => {
   return (
     <Link to={"/"}>
       <img
-        src="/svg/logo.svg"
+        src="/svg/logo1.svg"
         alt="Logo"
-        className="min-w-10 min-h-10 object-contain"
+        className="w-10 h-10 object-contain"
       />
     </Link>
   );
