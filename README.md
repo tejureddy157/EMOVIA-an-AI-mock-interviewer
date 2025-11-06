@@ -1,6 +1,7 @@
 # React AI Mock Interview
 
 React AI Mock Interview is an innovative web application designed to simulate real-world mock interviews using AI. With seamless user authentication, an intuitive interface, and integration with advanced AI, this project serves as an invaluable tool for interview preparation.
+<img width="1689" height="898" alt="Image" src="https://github.com/user-attachments/assets/12f98f61-f365-4f75-a84a-310b1fab64f9" />
 
 
 ## Features
